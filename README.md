@@ -1,6 +1,6 @@
-# Share fel 5eer (خير)
+# قباء / Quba (Quba Masjid)
 
-Flutter + Firebase (Auth OTP, Firestore). Images are stored as small base64 data inside Firestore (no Firebase Storage / no Blaze plan needed). Package: `com.sharefel5eer.app`.
+App name: **قباء (Quba)**. Flutter + Firebase (Auth OTP, Firestore). Images are stored as small base64 data inside Firestore (no Firebase Storage / no Blaze plan needed). Package: `com.sharefel5eer.app`.
 
 ## Connect Firebase (one time)
 1. Firebase Console -> Add project.
