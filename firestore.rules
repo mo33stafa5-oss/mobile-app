@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // users: a user creates/reads their own doc, always as donor. Role is changed only from the Console.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == 'donor';
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role;
+    }
+
+    // campaigns: everyone signed in reads; only admins write.
+    // raisedAmount is only changed by an admin (via the confirm transaction).
+    match /campaigns/{id} {
+      allow read: if signedIn();
+      allow create: if isAdmin() && request.resource.data.raisedAmount == 0;
+      allow update, delete: if isAdmin();
+    }
+
+    // donations: donor creates own pending donation and reads own; admin reads all and changes status.
+    match /donations/{id} {
+      allow read: if signedIn() && (resource.data.donorId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+                    && request.resource.data.donorId == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.amount is number
+                    && request.resource.data.amount > 0;
+      allow update: if isAdmin()
+                    && resource.data.status == 'pending'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                    && request.resource.data.status in ['confirmed', 'rejected'];
+      allow delete: if false;
+    }
+
+    // expenses: everyone signed in reads (transparency); only admins write.
+    match /expenses/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
